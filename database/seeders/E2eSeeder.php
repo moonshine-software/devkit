@@ -52,6 +52,13 @@ class E2eSeeder extends Seeder
 
         $post->categories()->attach($attached);
 
+        // Keep the inline category editor on the first post for the existing form tests.
+        $modalPost = Post::query()->whereKeyNot($post->getKey())->orderBy('id')->firstOrFail();
+        $modalPost->update(['data' => ['category_pivot_modal' => true]]);
+        $category = Category::query()->create(['name' => 'E2E modal '.self::PAYLOAD]);
+        $modalPost->categories()->attach($category, ['pivot_field' => 'First attachment']);
+        $modalPost->categories()->attach($category, ['pivot_field' => 'Second attachment']);
+
         // Two children, so sorting the relation table changes its order.
         foreach (['E2E child comment', 'E2E second child comment'] as $text) {
             $post->comments()->create([
@@ -110,6 +117,7 @@ class E2eSeeder extends Seeder
 
         File::ensureDirectoryExists(base_path('.playwright-mcp'));
         File::put(base_path('.playwright-mcp/e2e-inventory.json'), json_encode([
+            'pivotModalPostId' => $modalPost->getKey(),
             'resources' => $resources,
             'pages' => $pages,
         ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));

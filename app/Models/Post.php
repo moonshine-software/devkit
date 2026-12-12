@@ -51,6 +51,7 @@ class Post extends Model
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class)->withPivot([
+            'id',
             'created_at',
             'updated_at',
             'image',

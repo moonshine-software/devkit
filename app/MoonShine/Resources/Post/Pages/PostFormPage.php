@@ -44,6 +44,8 @@ class PostFormPage extends FormPage
      */
     protected function fields(): iterable
     {
+        $modalCategories = $this->getItem()?->data?->get('category_pivot_modal') === true;
+
         return [
             ID::make(),
             Text::make('Name')
@@ -76,7 +78,8 @@ class PostFormPage extends FormPage
             HasMany::make('Comments List', 'comments')
                 ->creatable(),
             BelongsToMany::make('Categories')
-                //->deduplication(false)
+                ->pivotModalMode($modalCategories)
+                ->deduplication(! $modalCategories)
                 ->fields([
                     Text::make('Pivot field'),
                 ])
