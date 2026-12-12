@@ -68,6 +68,51 @@ test('a fragment update locks stale content and keeps its trigger disabled', asy
     expect(requests).toHaveLength(1)
 })
 
+test('a replacement fragment stays locked while another request is pending', async ({page}) => {
+    const pending = await holdRequests(page, methodRequest('replaceExampleFragment'))
+    await openExample(page)
+    const block = fragment(page)
+    const replace = page.getByRole('link', {name: 'Replace fragment'})
+
+    try {
+        await replace.click()
+        await expectBusy(block)
+        await page.getByRole('link', {name: 'Refresh fragment', exact: true}).click()
+        await expect(block).toContainText('Refreshed fragment')
+        await expect(replace).toBeDisabled()
+        await expectBusy(block)
+    } finally {
+        pending.release()
+    }
+
+    await expect(block).toContainText('Replaced fragment')
+    await expectIdle(block)
+})
+
+test('dispatchEvent preserves the current button label and inline styles', async ({page}) => {
+    const update = await holdRequests(page, updateRequest)
+    await openExample(page)
+    await page.getByRole('link', {name: 'Refresh fragment', exact: true}).evaluate(button => {
+        button.id = 'refresh-button'
+        button.style.color = 'red'
+        button.textContent = 'Refresh (42)'
+    })
+    const trigger = page.locator('#refresh-button')
+
+    try {
+        await trigger.click()
+        await expect(trigger.locator('.spinner')).toBeVisible()
+    } finally {
+        update.release()
+    }
+
+    await expect(fragment(page)).toContainText('Refreshed fragment')
+    await expect(trigger).toBeEnabled()
+    await expect(trigger.locator('.spinner')).toHaveCount(0)
+    expect.soft(await trigger.evaluate(button => button.style.color)).toBe('red')
+    await expect(trigger).toHaveText('Refresh (42)')
+})
+
 test('updateOnLoad shows the loader until the initial update finishes', async ({page}) => {
     const {requests, release} = await holdRequests(page, updateRequest)
     await openExample(page, '?load-fragment=1')
