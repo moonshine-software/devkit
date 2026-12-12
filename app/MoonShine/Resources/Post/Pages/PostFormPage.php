@@ -44,7 +44,16 @@ class PostFormPage extends FormPage
      */
     protected function fields(): iterable
     {
-        $modalCategories = $this->getItem()?->data?->get('category_pivot_modal') === true;
+        $pivotMode = $this->getItem()?->data?->get('category_pivot_mode');
+        $categories = BelongsToMany::make('Categories')
+            ->fields([Text::make('Pivot field')])
+            ->asyncSearch();
+
+        if ($pivotMode === 'cards') {
+            $categories->pivotCardsMode()->creatable()->deduplication(false);
+        } elseif ($pivotMode === 'table' || $pivotMode === 'unique') {
+            $categories->pivotModalMode()->creatable()->deduplication($pivotMode === 'unique');
+        }
 
         return [
             ID::make(),
@@ -77,13 +86,7 @@ class PostFormPage extends FormPage
 
             HasMany::make('Comments List', 'comments')
                 ->creatable(),
-            BelongsToMany::make('Categories')
-                ->pivotModalMode($modalCategories)
-                ->deduplication(! $modalCategories)
-                ->fields([
-                    Text::make('Pivot field'),
-                ])
-                ->asyncSearch()
+            $categories,
         ];
     }
 
