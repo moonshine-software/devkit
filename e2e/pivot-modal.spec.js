@@ -57,6 +57,7 @@ for (const mode of ['table', 'cards']) {
         const attached = await openEditor(page, mode)
         const modal = page.locator('.modal:visible')
         await attachAgain(page)
+        await expect(modal).toHaveCount(0)
         await expect(attached).toHaveCount(2)
         await expect(attached.filter({hasText: 'First attachment'})).toBeVisible()
 
@@ -65,6 +66,7 @@ for (const mode of ['table', 'cards']) {
         await expect(input).toHaveValue('Second attachment')
         await input.fill('Edited attachment')
         await perform(page, 'update', modal.getByRole('button', {name: 'Save', exact: true}))
+        await expect(modal).toHaveCount(0)
 
         const edited = attached.filter({hasText: 'Edited attachment'})
         await expect(edited).toBeVisible()
