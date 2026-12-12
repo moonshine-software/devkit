@@ -52,6 +52,18 @@ class E2eSeeder extends Seeder
 
         $post->categories()->attach($attached);
 
+        // Each modal editor starts with one attachment. The first post keeps its inline editor.
+        $category = Category::query()->create(['name' => 'E2E modal '.self::PAYLOAD]);
+        $modes = ['table', 'cards', 'unique'];
+        $posts = Post::query()->whereKeyNot($post->getKey())->orderBy('id')->limit(count($modes))->get();
+        $pivotPostIds = [];
+        foreach ($modes as $index => $mode) {
+            $modalPost = $posts[$index];
+            $modalPost->update(['data' => ['category_pivot_mode' => $mode]]);
+            $modalPost->categories()->attach($category, ['pivot_field' => 'First attachment']);
+            $pivotPostIds[$mode] = $modalPost->getKey();
+        }
+
         // Two children, so sorting the relation table changes its order.
         foreach (['E2E child comment', 'E2E second child comment'] as $text) {
             $post->comments()->create([
@@ -110,6 +122,7 @@ class E2eSeeder extends Seeder
 
         File::ensureDirectoryExists(base_path('.playwright-mcp'));
         File::put(base_path('.playwright-mcp/e2e-inventory.json'), json_encode([
+            'pivotPostIds' => $pivotPostIds,
             'resources' => $resources,
             'pages' => $pages,
         ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
