@@ -57,7 +57,7 @@ test('the clear button is gone once there is nothing to clear', async ({page}) =
     const clear = selectControl(select).locator('.clear-button')
 
     await selectControl(select).hover()
-    await expect(clear).toBeVisible()
+    await expect(clear).toHaveCSS('opacity', '1')
     await clear.click()
     await expect(select).toHaveValue('')
 
@@ -65,5 +65,6 @@ test('the clear button is gone once there is nothing to clear', async ({page}) =
     await expect(clear).toBeHidden()
 
     await chooseOption(page, select, '1')
-    await expect(clear).toBeVisible()
+    await selectControl(select).hover()
+    await expect(clear).toHaveCSS('opacity', '1')
 })
