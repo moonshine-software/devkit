@@ -234,6 +234,22 @@ final class Selects extends Page
                             ->async(fn() => $this->getRouter()->getEndpoints()->method('select')),
                     ])->icon('tag')->dark(),
                 ])->columnSpan(3),
+
+                Column::make([
+                    Box::make('Creatable', [
+                        Heading::make('Any value'),
+                        Select::make('Select')
+                            ->multiple()
+                            ->options($defaultOptions)
+                            ->selectCreatable(),
+
+                        Heading::make('Digits only'),
+                        Select::make('Select')
+                            ->multiple()
+                            ->options($defaultOptions)
+                            ->selectCreatable('/^\d+$/'),
+                    ])->icon('plus'),
+                ])->columnSpan(3),
             ]),
         ];
     }
